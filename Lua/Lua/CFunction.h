@@ -1,4 +1,4 @@
-﻿#include <cstring>
+#include <cstring>
 #include "../../SE/SE.h"
 #include "../../Util/Util.h"
 #include "LuaBase.h"

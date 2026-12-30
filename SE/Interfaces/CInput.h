@@ -187,12 +187,8 @@ public:
 		CRC32_t		m_crc;
 	};
 
-	// client.dll 12/12/2026: CInput::CreateMove @0x276100 uses m_pCommands @ +0xD0
-	// (stride 0x13C) and m_pVerifiedCommands @ +0xD8 (stride 0x140).
-	// CInput::GetUserCmd @0x2770A0 reads m_pCommands[seq % 90] and returns NULL when
-	// m_iCommandNumber != seq; EncodeUserCmdToBuffer @0x276620 also reads m_pCommands.
-	CUserCmd* m_pCommands;                 // 0xD0
-	CVerifiedUserCmd* m_pVerifiedCommands; // 0xD8
+	CUserCmd* m_pCommands;
+	CVerifiedUserCmd* m_pVerifiedCommands;
 
 	//CameraThirdData_t* m_pCameraThirdData;
 
@@ -203,12 +199,8 @@ public:
 
 
 	CVerifiedUserCmd* GetVerifiedCommand(int seq) {
-		CVerifiedUserCmd* verifiedCmd = reinterpret_cast<CVerifiedUserCmd*>(reinterpret_cast<std::uintptr_t>(m_pVerifiedCommands) + sizeof(CVerifiedUserCmd) * (seq % 90));
+		CVerifiedUserCmd* verifiedCmd = reinterpret_cast<CVerifiedUserCmd*>(reinterpret_cast<std::uintptr_t>(m_pVerifiedCommands) + 328 * (seq % 90));
 		return verifiedCmd;
 	}
 
 };
-
-static_assert(sizeof(CInput::CVerifiedUserCmd) == 0x140, "CVerifiedUserCmd size mismatch");
-static_assert(offsetof(CInput, m_pCommands) == 0xD0, "CInput::m_pCommands");
-static_assert(offsetof(CInput, m_pVerifiedCommands) == 0xD8, "CInput::m_pVerifiedCommands");

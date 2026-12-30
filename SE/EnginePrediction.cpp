@@ -3,7 +3,7 @@
 #include "Entity/CBaseEntity.h"
 #include <bit>
 
-Prediction::Prediction() : m_flOldCurTime(0.0), m_flOldFrameTime(0.f), m_iPredictionRandomSeed(nullptr) {
+Prediction::Prediction() : m_flOldCurTime(0.f), m_flOldFrameTime(0.f), m_iPredictionRandomSeed(nullptr) {
 	memset(&m_MoveData, 0, sizeof(m_MoveData));
 	m_iPredictionRandomSeed = std::bit_cast<int*>(Memory::GetAbsAddress(Memory::FindSignature("client.dll", "48 85 C9 75 0B C7 05 ?? ?? ?? ?? FF FF FF FF C3 8B 41 2C") + 5, 2, 10));
 }
@@ -17,7 +17,7 @@ float Prediction::GetServerTime(CUserCmd* cmd) const {
 		pLastCmd = cmd;
 
 	if (!me) {
-		return static_cast<float>(g_pGlobalVars->m_flCurTime);
+		return g_pGlobalVars->m_flCurTime;
 	}
 
 	int iTickBase = me->GetTickBase();
@@ -25,7 +25,7 @@ float Prediction::GetServerTime(CUserCmd* cmd) const {
 	if (pLastCmd && !pLastCmd->m_bHasBeenPredicted)
 		iTickBase++;
 
-	return static_cast<float>(static_cast<double>(iTickBase) * g_pGlobalVars->m_flTickInterval);
+	return iTickBase * g_pGlobalVars->m_flTickInterval;
 }
 
 void Prediction::Predict(CUserCmd* cmd) {
@@ -38,9 +38,8 @@ void Prediction::Predict(CUserCmd* cmd) {
 	m_flOldCurTime = g_pGlobalVars->m_flCurTime;
 	m_flOldFrameTime = g_pGlobalVars->m_flFrameTime;
 
-	// m_flCurTime is a double (0x10), m_flTickInterval is a double (0x28), m_flFrameTime is a float (0x18).
-	g_pGlobalVars->m_flCurTime = static_cast<double>(me->GetTickBase()) * g_pGlobalVars->m_flTickInterval;
-	g_pGlobalVars->m_flFrameTime = static_cast<float>(g_pGlobalVars->m_flTickInterval);
+	g_pGlobalVars->m_flCurTime = me->GetTickBase() * g_pGlobalVars->m_flTickInterval;
+	g_pGlobalVars->m_flFrameTime = g_pGlobalVars->m_flTickInterval;
 
 	g_pPrediction->SetLocalViewAngles(cmd->m_angViewAngles);
 	g_pMovement->StartTrackPredictionErrors(me);
