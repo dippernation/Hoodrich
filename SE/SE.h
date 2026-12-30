@@ -135,7 +135,11 @@ inline void g_fnGrabAllInterfaces() {
     g_pLuaGameCallback = (void*)Memory::FindSignature("client.dll", "40 55 53 57 41 56 41 57 48 8D AC 24 ? ? ? ? 48 81 EC ? ? ? ? 48 8B 05 ? ? ? ? 48 33 C4");
     g_pInput = *reinterpret_cast<CInput**>(Memory::GetAbsAddress(VMT::GetVTable<uintptr_t>(g_pClient, 21) + 0x3F));
 
-    void* pChokedCmds = Memory::GetAbsAddress(Memory::FindSignature("engine.dll", "40 55 53 48 8D AC 24 38 F0 FF FF B8 C8 10 00 00 E8 ?? ?? ?? ?? 48 2B E0 0F 29 B4 24 B0 10 00 00") + 0x10E, 2);
+    // CL_Move+0x10E is `8B 35 disp32` (mov esi, [rip+disp32], 6 bytes) -> chokedcommands @ engine+0x671A18.
+    // instSize must be 6 (not the default 7): with 7 the result was engine+0x671A19, shifting
+    // g_pClientState by +1 byte so CClientState::chokedcommands/lastoutgoingcommand read garbage
+    // and hkSendNetMsg bailed out without sending clc_Move (player couldn't move).
+    void* pChokedCmds = Memory::GetAbsAddress(Memory::FindSignature("engine.dll", "40 55 53 48 8D AC 24 38 F0 FF FF B8 C8 10 00 00 E8 ?? ?? ?? ?? 48 2B E0 0F 29 B4 24 B0 10 00 00") + 0x10E, 2, 6);
     if (!pChokedCmds) {
         Log(LT_ERR, "pChokedCmds is FUCKING NULLPTR");
         bProblem = true;
