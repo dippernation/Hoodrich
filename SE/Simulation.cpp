@@ -76,7 +76,7 @@ void MovementSimulation::SimulateTick() {
 
 	g_pPrediction->GetInPrediction() = true;
 	g_pPrediction->GetIsFirstTimePredicted() = false;
-	g_pGlobalVars->m_flFrameTime = g_pGlobalVars->m_flTickInterval;
+	g_pGlobalVars->m_flFrameTime = static_cast<float>(g_pGlobalVars->m_flTickInterval);
 
 	g_pMovement->ProcessMovement(_player, &_moveData);
 }

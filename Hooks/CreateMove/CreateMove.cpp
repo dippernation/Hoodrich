@@ -47,17 +47,12 @@ void __fastcall hkCCreateMove(CHLClient* self, int sequence_number, float input_
     }
 }
 
-using GetUserCmdFn = CUserCmd * (__fastcall*)(CInput*, int);
-GetUserCmdFn oGetUserCmd = nullptr;
-
-CUserCmd* __fastcall GetUserCmd(CInput* pInput, int iSequenceNumber) {
-    CUserCmd* pCmd = (CUserCmd*)((uintptr_t)g_pInput->m_pVerifiedCommands + 328 * (iSequenceNumber % 90));
-
-    if (pCmd->m_iCommandNumber < iSequenceNumber)
-        return 0;
-
-    return pCmd;
-}
+// NOTE: CInput::GetUserCmd (vtable slot 8, client.dll 12/12/2026 @0x2770A0) is NOT hooked.
+// The engine implementation is:
+//   idx = seq % 90; cmd = m_pCommands[idx] (+0xD0, stride 0x13C);
+//   if (cmd->m_iCommandNumber != seq) return nullptr; return cmd;
+// Hooking it with a m_pVerifiedCommands-based lookup made WriteUsercmdDeltaToBuffer /
+// CL_Move pull wrong commands into the network buffer (malformed UserCmds, tickbase desync).
 
 void CreateMove::Create() {
     // engine.dll 12/12/2026: CL_Move+0x170 = "40 84 ff | 0f 84 fa 00 00 00" (testb %dil,%dil ; je 0x1800971a3)
@@ -66,7 +61,6 @@ void CreateMove::Create() {
     jePtr = reinterpret_cast<uint8_t*>(jeInstr) + 3;
     DWORD dummy;
     VirtualProtect(jePtr, 8, PAGE_EXECUTE_READWRITE, &dummy);
-    MH_CreateHook(VMT::GetVTable(g_pInput)[8], &GetUserCmd, reinterpret_cast<void**>(&oGetUserCmd));
     MH_CreateHook(VMT::GetVTable(g_pClient)[21], &hkCCreateMove, reinterpret_cast<void**>(&oCCreateMove));
     MH_CreateHook(VMT::GetVTable(g_pClientMode)[21], &hkCreateMove, reinterpret_cast<void**>(&oCreateMove));
     Log(LT_SCS, "Hooked ClientModeShared::CreateMove");
