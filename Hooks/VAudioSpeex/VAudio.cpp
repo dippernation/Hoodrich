@@ -249,12 +249,10 @@ bool OverrideConfig(void* pThis, MaterialSystem_Config_t& cfg, bool bForceUpdate
 	return oOverrideCfg(pThis, cfg, bForceUpdate);
 }
 
-// (void*)Memory::FindSignature("client.dll", "48 8B C4 48 89 58 ? F3 0F 11 48"))
-
-using ShouldInterpFn = bool(*)(CBaseEntity*, float);
+using ShouldInterpFn = bool(*)(CBaseEntity*);
 ShouldInterpFn oShouldInterp = nullptr;
 
-bool ShouldInterpolate(CBaseEntity* pThis, float flCurTime) {
+bool ShouldInterpolate(CBaseEntity* pThis) {
 	bool ShouldCallOriginal = true; 
 	if (g_rClient) {
 		Callbacks.Call("ShouldInterpolate", [pThis](CLuaInterface* L) {
@@ -268,7 +266,7 @@ bool ShouldInterpolate(CBaseEntity* pThis, float flCurTime) {
 	}
 
 	if (ShouldCallOriginal) {
-		return oShouldInterp(pThis, flCurTime);
+		return oShouldInterp(pThis);
 	} else {
 		return true;
 	}
@@ -330,7 +328,7 @@ void VAudio::Create() {
 	MH_CreateHook((void*)Memory::FindSignature("vaudio_speex.dll", "48 89 54 24 ? 4C 89 44 24 ? 4C 89 4C 24"), &VAudioLog, reinterpret_cast<void**>(&oVAudioLog));
 	MH_CreateHook((void*)Memory::FindSignature("engine.dll", "40 57 48 81 EC ? ? ? ? 48 8B 05 ? ? ? ? 48 33 C4 48 89 84 24 ? ? ? ? 48 8B F9 48 8B 0D"), &S_StartDynamicSound, reinterpret_cast<void**>(&oS_StartDynamicSound));
 	MH_CreateHook((void*)Memory::FindSignature("materialsystem.dll", "40 55 53 57 41 56"), &OverrideConfig, reinterpret_cast<void**>(&oOverrideCfg));
-	MH_CreateHook((void*)Memory::FindSignature("client.dll", "48 8B C4 48 89 58 ? F3 0F 11 48"), &ShouldInterpolate, reinterpret_cast<void**>(&oShouldInterp));
+	MH_CreateHook((void*)Memory::FindSignature("client.dll", "48 89 5C 24 08 57 48 83 EC 20 8B B9 88 00 00 00 48 8B D9 48 8B 0D ? ? ? ? 48 8B 01 FF 90 D8 00 00 00 3B C7"), &ShouldInterpolate, reinterpret_cast<void**>(&oShouldInterp));
 	MH_CreateHook((void*)Memory::FindSignature("client.dll", "40 55 53 56 57 41 54 48 8D AC 24 ? ? ? ? 48 81 EC ? ? ? ? 44 0F 29 8C 24"), &FireBullets, reinterpret_cast<void**>(&oFireBullets));
 	Log(LT_SCS, "Hooked S_StartDynamicSound");
 	Log(LT_SCS, "Hooked IMaterialSystem::OverrideMaterialConfig");

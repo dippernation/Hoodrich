@@ -5,10 +5,12 @@
 typedef bool (*fnCreateMove)(ClientModeShared* pThis, float flInputSampleTime, CUserCmd* cmd);
 fnCreateMove oCreateMove;
 
-static uint8_t jzBytes[] = { 0x0f, 0x84, 0x04, 0x01, 0x00, 0x00 };
-static uint8_t jnzBytes[] = { 0x0f, 0x85, 0x04, 0x01, 0x00, 0x00 };
+// Byte 0 of the 6-byte near branch in CL_Move (0f 84/85 disp32) that skips
+// CL_SendMove when the engine's own "send packet" flag is false.
+static constexpr uint8_t jzOpcode = 0x84;   // je  -> normal behaviour
+static constexpr uint8_t jnzOpcode = 0x85;  // jne -> inverted (force no send)
 
-static void* jePtr;
+static uint8_t* jePtr = nullptr;
 
 static bool __fastcall hkCreateMove(ClientModeShared* pThis, float flInputSampleTime, CUserCmd* cmd) {
     if (g_rClient) {
@@ -39,27 +41,26 @@ fnCCreateMove oCCreateMove = nullptr;
 void __fastcall hkCCreateMove(CHLClient* self, int sequence_number, float input_sample_frametime, bool active) {
 
     oCCreateMove(self, sequence_number, input_sample_frametime, active);
-    memcpy(jePtr, g_bSendPacket ? jzBytes : jnzBytes, 6);
+    if (jePtr) {
+        // Only the condition opcode byte is swapped; the branch displacement is left untouched.
+        jePtr[1] = g_bSendPacket ? jzOpcode : jnzOpcode;
+    }
 }
 
-using GetUserCmdFn = CUserCmd * (__fastcall*)(CInput*, int);
-GetUserCmdFn oGetUserCmd = nullptr;
-
-CUserCmd* __fastcall GetUserCmd(CInput* pInput, int iSequenceNumber) {
-    CUserCmd* pCmd = (CUserCmd*)((uintptr_t)g_pInput->m_pVerifiedCommands + 328 * (iSequenceNumber % 90));
-
-    if (pCmd->m_iCommandNumber < iSequenceNumber)
-        return 0;
-
-    return pCmd;
-}
+// NOTE: CInput::GetUserCmd (vtable slot 8, client.dll 12/12/2026 @0x2770A0) is NOT hooked.
+// The engine implementation is:
+//   idx = seq % 90; cmd = m_pCommands[idx] (+0xD0, stride 0x13C);
+//   if (cmd->m_iCommandNumber != seq) return nullptr; return cmd;
+// Hooking it with a m_pVerifiedCommands-based lookup made WriteUsercmdDeltaToBuffer /
+// CL_Move pull wrong commands into the network buffer (malformed UserCmds, tickbase desync).
 
 void CreateMove::Create() {
-    std::uintptr_t clMovePtr = Memory::FindSignature("engine.dll", "40 55 53 48 8D AC 24 38 F0 FF FF B8 C8 10 00 00 E8 ?? ?? ?? ?? 48 2B E0 0F 29 B4 24 B0 10 00 00");
-    jePtr = reinterpret_cast<void*>(clMovePtr + 0x168);
+    // engine.dll 12/12/2026: CL_Move+0x170 = "40 84 ff | 0f 84 fa 00 00 00" (testb %dil,%dil ; je 0x1800971a3)
+    // jePtr points at the 0f 84 instruction; jePtr[1] is the 0x84/0x85 opcode byte.
+    std::uintptr_t jeInstr = Memory::FindSignature("engine.dll", "40 84 FF 0F 84 ?? ?? ?? ?? 8B 05");
+    jePtr = reinterpret_cast<uint8_t*>(jeInstr) + 3;
     DWORD dummy;
     VirtualProtect(jePtr, 8, PAGE_EXECUTE_READWRITE, &dummy);
-    MH_CreateHook(VMT::GetVTable(g_pInput)[8], &GetUserCmd, reinterpret_cast<void**>(&oGetUserCmd));
     MH_CreateHook(VMT::GetVTable(g_pClient)[21], &hkCCreateMove, reinterpret_cast<void**>(&oCCreateMove));
     MH_CreateHook(VMT::GetVTable(g_pClientMode)[21], &hkCreateMove, reinterpret_cast<void**>(&oCreateMove));
     Log(LT_SCS, "Hooked ClientModeShared::CreateMove");

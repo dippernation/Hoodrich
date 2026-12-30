@@ -1,0 +1,10 @@
+# MSBuild intermediate output (the built Build/Hoodrich.dll is tracked on purpose)
+Build/Intermediate/
+Build/*.pdb
+Build/*.lib
+Build/*.exp
+Build/*.ilk
+Build/*.log
+*.obj
+*.pch
+.vs/

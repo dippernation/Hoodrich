@@ -19,8 +19,8 @@ class Prediction {
 	private:
 		CMoveData m_MoveData;
 
-		float m_flOldCurTime;
-		float m_flOldFrameTime;
+		double m_flOldCurTime;   // CGlobalVars::m_flCurTime is a double in the x64 build
+		float m_flOldFrameTime;  // CGlobalVars::m_flFrameTime is a float
 
 		int* m_iPredictionRandomSeed;
 };

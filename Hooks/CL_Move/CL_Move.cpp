@@ -24,7 +24,7 @@ static int* pDeltaTick = nullptr;
 static bool* pIsHLTV = nullptr;
 static double* pNetTime = nullptr;
 static double* pNextCmdTime = nullptr;
-static float* pIntervalPerTick = nullptr;
+static double* pIntervalPerTick = nullptr;
 static float* pHostFrametimeUnbounded = nullptr;
 static float* pHostFrametimeStdDeviation = nullptr;
 static uintptr_t pCLCMoveVFTable = 0;
@@ -90,7 +90,7 @@ void __fastcall CLMove(float flAccumulatedExtraSamples, bool bFinalTick) {
 		int iNextCommandNr = *pLastOutgoingCmd + *pChokedCmds + 1;
 
 		bool bPaused = fnIsPaused(pBaseClientState);
-		g_pClient->CreateMove(iNextCommandNr, *pIntervalPerTick - flAccumulatedExtraSamples, !bPaused);
+		g_pClient->CreateMove(iNextCommandNr, static_cast<float>(*pIntervalPerTick) - flAccumulatedExtraSamples, !bPaused);
 
 		if (g_rClient) {
 			CInput::CVerifiedUserCmd* pVerified = g_pInput->GetVerifiedCommand(iNextCommandNr);
@@ -142,7 +142,7 @@ void __fastcall CLMove(float flAccumulatedExtraSamples, bool bFinalTick) {
 	if (*pSignonState == SIGNONSTATE_FULL) {
 		float flCmdRate = VMT::Call<float>(pClCmdRate, 12);
 		float flCommandInterval = 1.0f / flCmdRate;
-		float flMaxDelta = *pIntervalPerTick;
+		float flMaxDelta = static_cast<float>(*pIntervalPerTick);
 		if (flCommandInterval < flMaxDelta)
 			flMaxDelta = flCommandInterval;
 
@@ -172,13 +172,13 @@ void CL_Move::Create() {
 	pChokedCmds = reinterpret_cast<int*>(Memory::GetAbsAddress(pCLMove + 0x10E, 2, 6));
 	pLastOutgoingCmd = reinterpret_cast<int*>(Memory::GetAbsAddress(pCLMove + 0x114, 2, 6));
 	fnIsPaused = reinterpret_cast<bool(__fastcall*)(void*)>(Memory::GetAbsAddress(pCLMove + 0x11D, 1, 5));
-	pIntervalPerTick = reinterpret_cast<float*>(Memory::GetAbsAddress(pCLMove + 0x122, 4, 8));
-	ppDemoRecorder = reinterpret_cast<void**>(Memory::GetAbsAddress(pCLMove + 0x144));
-	pCLCMoveVFTable = reinterpret_cast<uintptr_t>(Memory::GetAbsAddress(pCLMove + 0x187));
-	pNETTickVFTable = reinterpret_cast<uintptr_t>(Memory::GetAbsAddress(pCLMove + 0x37A));
-	pHostFrametimeUnbounded = reinterpret_cast<float*>(Memory::GetAbsAddress(pCLMove + 0x381, 4, 8));
-	pHostFrametimeStdDeviation = reinterpret_cast<float*>(Memory::GetAbsAddress(pCLMove + 0x38D, 4, 8));
-	pDeltaTick = reinterpret_cast<int*>(Memory::GetAbsAddress(pCLMove + 0x39F, 2, 6));
+	pIntervalPerTick = reinterpret_cast<double*>(Memory::GetAbsAddress(pCLMove + 0x122, 4, 8));   // 0x1808acc10 (double)
+	ppDemoRecorder = reinterpret_cast<void**>(Memory::GetAbsAddress(pCLMove + 0x14F, 3, 7));      // 0x18060cd20 (movq at 0x9707f)
+	pCLCMoveVFTable = reinterpret_cast<uintptr_t>(Memory::GetAbsAddress(pCLMove + 0x192, 3, 7));   // 0x180397aa8 (leaq at 0x970c2)
+	pNETTickVFTable = reinterpret_cast<uintptr_t>(Memory::GetAbsAddress(pCLMove + 0x37B, 3, 7));   // 0x180397940 (leaq at 0x972ab)
+	pHostFrametimeUnbounded = reinterpret_cast<float*>(Memory::GetAbsAddress(pCLMove + 0x382, 4, 8));     // 0x1808ae1d8 (movss at 0x972b2)
+	pHostFrametimeStdDeviation = reinterpret_cast<float*>(Memory::GetAbsAddress(pCLMove + 0x38E, 4, 8));  // 0x1808ae1dc (movss at 0x972be)
+	pDeltaTick = reinterpret_cast<int*>(Memory::GetAbsAddress(pCLMove + 0x3A0, 2, 6));             // 0x180651058 (movl at 0x972d0)
 
 	pHostLimitLocal = g_pCVars->FindVar("host_limitlocal");
 	pClCmdRate = g_pCVars->FindVar("cl_cmdrate");

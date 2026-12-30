@@ -99,7 +99,7 @@ class CBaseAnimating : public CBaseEntity {
 	public:
 		bool ComputeHitboxSurroundingBox(Vector* pVecWorldMins, Vector* pVecWorldMaxs) {
 			using Fn = bool(*)(CBaseAnimating*, Vector*, Vector*);
-			static Fn FnComputeHitboxSurroundingBox = (Fn)Memory::FindSignature("client.dll", "40 53 55 56 57 41 56 48 81 EC ? ? ? ? 48 8B 05 ? ? ? ? 48 33 C4 48 89 84 24 ? ? ? ? 80 B9 ? ? ? ? ? 4D 8B F0 48 8B F2 48 8B D9 0F 85 ? ? ? ? 48 8B B9 ? ? ? ? 48 85 FF 75 ? E8 ? ? ? ? 48 8B BB ? ? ? ? 48 85 FF 0F 84 ? ? ? ? 8B 93 ? ? ? ? 48 8B CF E8 ? ? ? ? 48 8B E8 48 85 C0 0F 84 ? ? ? ? 83 78 ? ? 0F 84 ? ? ? ? 48 8B D7 48 8B CB E8 ? ? ? ? 48 8B 0F 48 8D 54 24");
+			static Fn FnComputeHitboxSurroundingBox = (Fn)Memory::FindSignature("client.dll", "40 53 56 57 41 56 41 57 48 81 EC 60 08 00 00 48 8B 05 ? ? ? ? 48 33 C4 48 89 84 24 ? ? ? ? 80 B9 ? ? ? ? ? 4D 8B F8 4C 8B F2 48 8B D9 0F 85");
 			if (!FnComputeHitboxSurroundingBox || !this)
 				return false;
 
@@ -154,7 +154,7 @@ class CBasePlayer : public CBaseAnimating {
 		NVar(float, GetSimulationTime, "DT_BaseEntity->m_flSimulationTime")
 
 		CUserCmd*& GetCurrentCommand() const noexcept {
-			return *reinterpret_cast<CUserCmd**>(reinterpret_cast<std::uintptr_t>(this) + 0x2C60);
+			return *reinterpret_cast<CUserCmd**>(reinterpret_cast<std::uintptr_t>(this) + 0x2C48);
 		};
 
 		NVar(char, GetWaterLevel, "DT_GMOD_Player->m_nWaterLevel")

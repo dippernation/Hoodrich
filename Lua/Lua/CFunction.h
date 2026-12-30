@@ -1,4 +1,4 @@
-#include <cstring>
+﻿#include <cstring>
 #include "../../SE/SE.h"
 #include "../../Util/Util.h"
 #include "LuaBase.h"
@@ -23,7 +23,7 @@ namespace LuaHook {
                 continue;
 
             if (!strcmp(lib->m_pszTable, table)) {
-                for (size_t j = 0; j < lib->m_vecLibFuncs.size(); j++) {
+                for (size_t j = 0; j < lib->m_vecLibFuncs.Count(); j++) {
                     auto func = lib->m_vecLibFuncs[j];
 
                     if (!func || !func->m_pszName)
@@ -41,7 +41,7 @@ namespace LuaHook {
         if (!g_pLuaClasses)
             return nullptr;
 
-        for (size_t i = 0; i < g_pLuaClasses->m_vecClasses.size(); i++) {
+        for (size_t i = 0; i < g_pLuaClasses->m_vecClasses.Count(); i++) {
             auto lua_class = g_pLuaClasses->m_vecClasses[i];
 
             if (!lua_class || !lua_class->m_pszName)
@@ -51,7 +51,7 @@ namespace LuaHook {
                 if (!lua_class->m_pvecLibFuncs)
                     return nullptr;
 
-                for (size_t j = 0; j < lua_class->m_pvecLibFuncs->size(); j++) {
+                for (size_t j = 0; j < lua_class->m_pvecLibFuncs->Count(); j++) {
                     auto func = (*lua_class->m_pvecLibFuncs)[j];
 
                     if (!func || !func->m_pszName)

@@ -23,7 +23,6 @@
 #include "Classes/UtlVector.h"
 
 inline INetChannel* chan;
-#define offsetof(t, d) __builtin_offsetof(t, d)
 
 
 class LuaLibraryFunc {
@@ -109,7 +108,7 @@ inline CLuaInterface* g_rClient;
 inline ILuaInterface* g_pServer;
 inline CCVar* g_pCVars; 
 inline CInput* g_pInput; 
-inline IMemAlloc* g_pMemAlloc;
+// g_pMemAlloc is declared inline in Classes/UtlVector.h
 inline void* g_pLuaGameCallback; 
 
 inline bool g_bVerbosing = false;
@@ -120,7 +119,10 @@ inline void g_fnGrabAllInterfaces() {
     g_pEntityList = GetInterface<IClientEntityList*>("client.dll", "VClientEntityList003");
     g_pEngine = GetInterface<IVEngineClient*>("engine.dll", "VEngineClient015");
     g_pClientMode = *reinterpret_cast<ClientModeShared**>(Memory::GetAbsAddress(VMT::GetVTable<std::uintptr_t>(g_pClient, 10)));
-    g_pMoveHelper = reinterpret_cast<IMoveHelper*>(Memory::GetAbsAddress(Memory::FindSignature("client.dll", "48 89 78 68 89 78 70 48 8B 43 10 48 89 78 74 89 78 7C 48 8B 0D") + 21));
+    // The pattern ends with the opcode bytes `48 8B 0D` of `mov rcx, [rip+disp32]` (at pattern+18);
+    // GetAbsAddress expects the instruction start, so +18 (not +21, which is the disp32 itself).
+    // 12/12/2026 client.dll: instruction @ 0x2520FF -> 0xA33DD8 -> CMoveHelperClient instance @ 0x887360.
+    g_pMoveHelper = reinterpret_cast<IMoveHelper*>(Memory::GetAbsAddress(Memory::FindSignature("client.dll", "48 89 78 68 89 78 70 48 8B 43 10 48 89 78 74 89 78 7C 48 8B 0D") + 18, 3, 7));
     g_pLuaShared = GetInterface<ILuaShared*>("lua_shared.dll", "LUASHARED003");
 
     g_pGlobalVars = *reinterpret_cast<CGlobalVars**>(Memory::GetAbsAddress(VMT::GetVTable<std::uintptr_t>(g_pClient, 0) + 0x94));
@@ -130,7 +132,7 @@ inline void g_fnGrabAllInterfaces() {
     g_pSurface = GetInterface<ISurface*>("vguimatsurface.dll", "VGUI_Surface030");
 
     g_pCVars = GetInterface<CCVar*>("vstdlib.dll", "VEngineCvar007");
-    g_pLuaGameCallback = (void*)Memory::FindSignature("client.dll", "40 55 53 56 57 41 55 41 56 48 8D AC 24");
+    g_pLuaGameCallback = (void*)Memory::FindSignature("client.dll", "40 55 53 57 41 56 41 57 48 8D AC 24 ? ? ? ? 48 81 EC ? ? ? ? 48 8B 05 ? ? ? ? 48 33 C4");
     g_pInput = *reinterpret_cast<CInput**>(Memory::GetAbsAddress(VMT::GetVTable<uintptr_t>(g_pClient, 21) + 0x3F));
 
     void* pChokedCmds = Memory::GetAbsAddress(Memory::FindSignature("engine.dll", "40 55 53 48 8D AC 24 38 F0 FF FF B8 C8 10 00 00 E8 ?? ?? ?? ?? 48 2B E0 0F 29 B4 24 B0 10 00 00") + 0x10E, 2);
@@ -139,7 +141,7 @@ inline void g_fnGrabAllInterfaces() {
         bProblem = true;
     }
 
-    g_pClientState = reinterpret_cast<CClientState*>(reinterpret_cast<std::uintptr_t>(pChokedCmds) - offsetof(CClientState, chokedcommands) - 1);
+    g_pClientState = reinterpret_cast<CClientState*>(reinterpret_cast<std::uintptr_t>(pChokedCmds) - offsetof(CClientState, chokedcommands));
     if (!g_pClientState) {
         Log(LT_ERR, "g_pClientState is FUCKING NULLPTR");
         bProblem = true;
@@ -162,7 +164,7 @@ inline void g_fnGrabAllInterfaces() {
         g_pLuaLibraries = *reinterpret_cast<LuaLibraryHolder_t**>(Memory::RelativeToReal(LuaLibraries, 3, 7)); 
     } else { Log(LT_ERR, "LuaLibraries is FUCKING NULLPTR"); bProblem = true; }
 
-    uintptr_t LuaClasses = Memory::FindSignature("client.dll", "48 8B 05 ? ? ? ? 48 8D 7F 08");
+    uintptr_t LuaClasses = Memory::FindSignature("client.dll", "48 8B 05 ? ? ? ? 48 85 C0 75 ? 8D 48 20 E8");
 
     if (LuaClasses) {
         g_pLuaClasses = *reinterpret_cast<LuaClassHolder_t**>(Memory::RelativeToReal(LuaClasses, 3, 7));

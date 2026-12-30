@@ -8,7 +8,7 @@
 using CLuaGamemode_CallFn = __int64(__fastcall*)(void* _this, unsigned int a2);
 using CLuaGamemode_CallWithArgsFn = __int64(__fastcall*)(void* _this, unsigned int a2);
 using CLuaGamemode_CallFinishFn = __int64(__fastcall*)(void* _this, int NumArguments);
-using CLuaGamemode_CallReturnsFn = __int64(__fastcall*)(void* _this, int NumReturns);
+using CLuaGamemode_CallReturnsFn = bool(__fastcall*)(void* _this, int NumReturns, bool bUnknown);
 using CLuaGamemode_CallWithArgs_StringFn = __int64(__fastcall*)(void* _this, const char* a2);
 using CLuaGamemode_Call__StringFn = __int64(__fastcall*)(void* _this, const char* a2);
 
@@ -114,7 +114,7 @@ __int64 __fastcall hkCLuaGamemode_CallFinish(void* _this, int NumArguments) {
 	return oCLuaGamemode_CallFinish(_this, NumArguments);
 }
 
-__int64 __fastcall hkCLuaGamemode_CallReturns(void* _this, int NumReturns) {
+bool __fastcall hkCLuaGamemode_CallReturns(void* _this, int NumReturns, bool bUnknown) {
 	if (g_GamemodeCallState.m_bActive && g_rClient && g_GamemodeCallState.m_szHookName) {
 		// Reset state after the hook call is complete
 		g_GamemodeCallState.m_bActive = false;
@@ -122,7 +122,7 @@ __int64 __fastcall hkCLuaGamemode_CallReturns(void* _this, int NumReturns) {
 		g_GamemodeCallState.m_iNumArguments = 0;
 	}
 	
-	return oCLuaGamemode_CallReturns(_this, NumReturns);
+	return oCLuaGamemode_CallReturns(_this, NumReturns, bUnknown);
 }
 
 void GamemodeCall::Create() {
@@ -154,7 +154,7 @@ void GamemodeCall::Create() {
 	}
 	
 	// Hook CLuaGamemode::CallReturns
-	void* pCallReturns = (void*)Memory::FindSignature("client.dll", "48 8B 0D ? ? ? ? 83 C2");
+	void* pCallReturns = (void*)Memory::FindSignature("client.dll", "48 89 5C 24 08 57 48 83 EC 30 48 8B 0D ? ? ? ? 8D 7A 02 41 8B D8 83 B9");
 	if (pCallReturns) {
 		MH_CreateHook(pCallReturns, &hkCLuaGamemode_CallReturns, reinterpret_cast<void**>(&oCLuaGamemode_CallReturns));
 		Log(LT_SCS, "Hooked CLuaGamemode::CallReturns");
